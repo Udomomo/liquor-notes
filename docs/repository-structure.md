@@ -6,7 +6,7 @@
 liquor-notes/
 ├── .github/                    # GitHub設定
 │   └── workflows/              # GitHub Actions
-├── .steering/                  # 作業単位のステアリングドキュメント
+├── adr/                        # 設計判断の記録（ADR）
 ├── docs/                       # 永続的ドキュメント
 ├── public/                     # 静的ファイル
 ├── src/
@@ -105,7 +105,7 @@ liquor-notes/
 | `src/types/` | TypeScript型定義 |
 | `supabase/` | マイグレーション、シードデータ |
 | `docs/` | 永続的な設計ドキュメント |
-| `.steering/` | 作業単位のステアリングドキュメント |
+| `adr/` | 設計判断の記録（ADR） |
 
 ## ファイル配置ルール
 
