@@ -123,6 +123,20 @@ mkdir -p docs
 
 #### 4. 品質チェック
 
+## 動作確認
+
+画面や API に影響する変更をしたら、実際にアプリを動かして確認します。devcontainer とクラウドセッションのどちらでも同じ手順です。
+
+1. `scripts/dev-up.sh` を実行する（ローカルの Supabase の起動、`.env.local` の生成、`pnpm install` を行う）
+2. `pnpm dev` をバックグラウンドで起動する
+3. Playwright で `http://localhost:3000/login` を開き、テストユーザーでログインして確認する
+	- メールアドレス: `test@example.com`
+	- パスワード: `password123`
+
+- stg・本番の Supabase には接続しない
+- DB をシードの状態に戻すときは `supabase stop --no-backup` のあとに `scripts/dev-up.sh` を実行する
+- 詳細は `docs/development-guidelines.md` の「動作確認」を参照
+
 ## ドキュメント管理の原則
 
 ### 永続的ドキュメント（`docs/`）

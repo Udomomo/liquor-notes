@@ -78,6 +78,8 @@ liquor-notes/
 │   ├── types/                  # 型定義
 │   │   └── index.ts            # Drink, User 等の型
 │   └── middleware.ts           # 認証ミドルウェア（未認証リダイレクト）
+├── scripts/                    # 開発用スクリプト
+│   └── dev-up.sh               # 動作確認環境の起動
 ├── supabase/                   # Supabase設定
 │   ├── migrations/             # DBマイグレーション
 │   └── seed.sql                # 初期ユーザー作成用シード
@@ -104,6 +106,7 @@ liquor-notes/
 | `src/lib/` | Supabaseクライアント、画像処理などのユーティリティ |
 | `src/types/` | TypeScript型定義 |
 | `supabase/` | マイグレーション、シードデータ |
+| `scripts/` | 開発用スクリプト（動作確認環境の起動） |
 | `docs/` | 永続的な設計ドキュメント |
 | `adr/` | 設計判断の記録（ADR） |
 

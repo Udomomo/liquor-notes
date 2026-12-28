@@ -70,7 +70,31 @@
 - 機能が安定した段階で段階的に導入する
 - E2Eテスト: Playwright を使用
 
-## 5. Git規約
+## 5. 動作確認
+
+### 手順
+1. `scripts/dev-up.sh` を実行する
+2. `pnpm dev` でアプリを起動する
+3. `http://localhost:3000/login` を開き、`supabase/seed.sql` のテストユーザー（`test@example.com` / `password123`）でログインする
+
+`scripts/dev-up.sh` は、ローカルの Supabase の起動、`.env.local` の生成、`pnpm install` を行う。`.env.local` がローカル以外の Supabase を指している場合は、上書きせずに停止する。
+
+`middleware.ts` は現在 `pnpm dev` では動作せず、本番ビルドでのみ動作する。未ログイン時のリダイレクトを確認するときは、`pnpm build` のあとに `pnpm start` で起動する。
+
+### データの初期化
+マイグレーションやシードを変更したとき、またはデータを初期状態に戻したいときは、次を実行する。
+
+```bash
+supabase stop --no-backup
+scripts/dev-up.sh
+```
+
+### クラウドセッションの環境
+- Node.js、pnpm、Supabase CLI は、クラウド環境のセットアップスクリプト（claude.ai の環境設定）で導入する
+- セットアップスクリプトは、Node.js と pnpm のバージョンを `package.json` の `engines` から、Supabase CLI のバージョンを `.devcontainer/Dockerfile` の `SUPABASE_CLI_VERSION` から読み取る
+- 導入結果は保存されて再利用されるため、バージョンを変更した直後は反映されないことがある。その場合は、環境設定でセットアップスクリプトを保存し直す
+
+## 6. Git規約
 
 ### ブランチ戦略
 - `master` ブランチを本番環境とする
