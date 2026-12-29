@@ -83,12 +83,15 @@ liquor-notes/
 ├── supabase/                   # Supabase設定
 │   ├── migrations/             # DBマイグレーション
 │   └── seed.sql                # 初期ユーザー作成用シード
+├── tests/
+│   └── integration/            # 統合テスト（support/ は mock などの補助コード）
 ├── .env.local                  # 環境変数（Git管理外）
 ├── .env.example                # 環境変数テンプレート
 ├── .gitignore
 ├── CLAUDE.md
 ├── next.config.ts
 ├── tsconfig.json
+├── vitest.config.mts
 ├── eslint.config.mjs
 ├── package.json
 └── pnpm-lock.yaml
@@ -107,6 +110,7 @@ liquor-notes/
 | `src/types/` | TypeScript型定義 |
 | `supabase/` | マイグレーション、シードデータ |
 | `scripts/` | 開発用スクリプト（動作確認環境の起動） |
+| `tests/` | 統合テスト |
 | `docs/` | 永続的な設計ドキュメント |
 | `adr/` | 設計判断の記録（ADR） |
 

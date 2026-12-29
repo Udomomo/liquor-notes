@@ -66,9 +66,16 @@
 - Vitest + React Testing Library を使用
 - テストファイルは対象ファイルと同階層に `*.test.ts(x)` として配置
 
-### 統合テスト・E2Eテスト
+### 統合テスト
+- `pnpm test` で実行する
+- `tests/integration/` に配置する
+- 画面の操作から API の処理までは実際のコードを動かし、Supabase への通信だけを MSW で mock する
+- 画面の表示に加えて、Supabase に送られる内容（条件・登録内容）を確認する
+- API を Hono に移すときは `tests/integration/support/api.ts` の渡し先を変え、テスト本文は変えない
+
+### E2Eテスト
 - 機能が安定した段階で段階的に導入する
-- E2Eテスト: Playwright を使用
+- Playwright を使用
 
 ## 5. 動作確認
 

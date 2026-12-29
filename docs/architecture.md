@@ -84,11 +84,13 @@ graph TB
 
 どちらの環境でも、Supabase CLI で起動したローカル用の Supabase に接続する。stg・本番の Supabase には接続しない。経緯は `adr/02-cloud-session-environment.md` を参照。
 
-### テスト（将来的に導入）
-| ツール | 用途 |
-|--------|------|
-| Vitest | ユニットテスト |
-| Playwright | E2Eテスト |
+### テスト
+| ツール | 用途 | 状況 |
+|--------|------|------|
+| Vitest + React Testing Library | 統合テスト | 導入済み |
+| MSW | 統合テストでの Supabase への通信の mock | 導入済み |
+| Vitest | ユニットテスト | 将来的に導入 |
+| Playwright | E2Eテスト | 将来的に導入 |
 
 ## 4. 技術的制約と要件
 

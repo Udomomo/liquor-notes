@@ -1,0 +1,103 @@
+import { http, HttpResponse } from 'msw';
+
+// Supabase への通信の mock。固定のデータを返し、drinks テーブルへのリクエストを記録する。
+
+const SUPABASE_URL = 'http://supabase.test';
+const ACCESS_TOKEN = 'header.payload.signature';
+
+export const USER_ID = '00000000-0000-4000-8000-000000000001';
+
+export const yamazaki = {
+  id: '00000000-0000-4000-8000-00000000000a',
+  name: '山崎12年',
+  rating: 8.5,
+  memo: '香りが華やか',
+  image_path: null,
+  drunk_at: '2026-02-10',
+};
+
+export const dassai = {
+  id: '00000000-0000-4000-8000-00000000000b',
+  name: '獺祭 純米大吟醸',
+  rating: 9,
+  memo: 'フルーティー',
+  image_path: null,
+  drunk_at: '2026-02-05',
+};
+
+const drinks = [yamazaki, dassai];
+
+// @supabase/ssr が保存する形式の、ログイン済みセッションの cookie
+const session = {
+  access_token: ACCESS_TOKEN,
+  refresh_token: 'refresh-token',
+  token_type: 'bearer',
+  expires_in: 3600,
+  expires_at: Math.floor(Date.now() / 1000) + 3600,
+  user: { id: USER_ID },
+};
+export const sessionCookie = `sb-supabase-auth-token=base64-${Buffer.from(JSON.stringify(session)).toString('base64url')}`;
+
+type SupabaseRequest = {
+  method: string;
+  query: Record<string, string>;
+  body: unknown;
+};
+
+let requests: SupabaseRequest[] = [];
+
+export const getSupabaseRequests = (method: string) => requests.filter((r) => r.method === method);
+
+export const resetSupabaseRequests = () => {
+  requests = [];
+};
+
+const isAuthorized = (request: Request) =>
+  request.headers.get('authorization') === `Bearer ${ACCESS_TOKEN}`;
+
+const unauthorized = () => HttpResponse.json({ message: 'Unauthorized' }, { status: 401 });
+
+const recordRequest = async (request: Request): Promise<SupabaseRequest> => {
+  const text = await request.text();
+  const recorded = {
+    method: request.method,
+    query: Object.fromEntries(new URL(request.url).searchParams),
+    body: text ? JSON.parse(text) : undefined,
+  };
+  requests.push(recorded);
+  return recorded;
+};
+
+export const supabaseHandlers = [
+  http.get(`${SUPABASE_URL}/auth/v1/user`, ({ request }) =>
+    isAuthorized(request)
+      ? HttpResponse.json({ id: USER_ID, aud: 'authenticated', email: 'test@example.com' })
+      : unauthorized()),
+
+  // ログイン中のユーザーとして接続していなければ拒否する（実環境では RLS で拒否される）
+  http.all(`${SUPABASE_URL}/rest/v1/drinks`, async ({ request }) => {
+    if (!isAuthorized(request)) return unauthorized();
+    const { method, query } = await recordRequest(request);
+
+    switch (method) {
+      case 'GET': {
+        if (!query.id) return HttpResponse.json(drinks);
+        const drink = drinks.find((d) => query.id === `eq.${d.id}`);
+        return drink
+          ? HttpResponse.json(drink)
+          : HttpResponse.json({ message: 'Not found' }, { status: 406 });
+      }
+      case 'POST':
+        return HttpResponse.json(
+          { id: '00000000-0000-4000-8000-00000000000c' },
+          { status: 201 },
+        );
+      case 'PATCH':
+        return query.select
+          ? HttpResponse.json(yamazaki)
+          : new HttpResponse(null, { status: 204 });
+      default:
+        return HttpResponse.json({ message: 'Method not allowed' }, { status: 405 });
+    }
+  }),
+];
