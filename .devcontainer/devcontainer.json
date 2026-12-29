@@ -12,5 +12,6 @@
     "ghcr.io/devcontainers/features/github-cli:1": {},
     "ghcr.io/devcontainers/features/docker-in-docker:2": {}
   },
-  "postCreateCommand": "pnpm install && curl -fsSL https://claude.ai/install.sh | bash"
+  "postCreateCommand": "pnpm install && curl -fsSL https://claude.ai/install.sh | bash",
+  "forwardPorts": [3000, 54321]
 }
