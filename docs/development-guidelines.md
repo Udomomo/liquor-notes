@@ -73,6 +73,10 @@
 - 画面の表示に加えて、Supabase に送られる内容（条件・登録内容）を確認する
 - API を Hono に移すときは `tests/integration/support/api.ts` の渡し先を変え、テスト本文は変えない
 
+### CI
+- GitHub Actions（`.github/workflows/ci.yml`）で型チェックと統合テストを実行する
+- PR の作成時・更新時に、対象のファイル（`*.html`、`*.css`、`*.ts`、`package.json`）が変更されていれば実行する。手動でも実行できる
+
 ### E2Eテスト
 - 機能が安定した段階で段階的に導入する
 - Playwright を使用
