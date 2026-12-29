@@ -4,7 +4,9 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "dev:vite": "vite",
     "build": "next build",
+    "build:vite": "vite build",
     "start": "next start",
     "test": "vitest run"
   },
@@ -12,6 +14,7 @@
     "@hono/vercel": "^1.0.1",
     "@supabase/ssr": "^0.8.0",
     "@supabase/supabase-js": "^2.97.0",
+    "@tanstack/react-router": "^1.172.1",
     "hono": "^5.0.6",
     "next": "16.4.5",
     "react": "19.2.3",
@@ -19,14 +22,17 @@
     "sharp": "0.35.5"
   },
   "devDependencies": {
+    "@tanstack/router-plugin": "^1.170.3",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.15",
     "@types/node": "26.6.6",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@vitejs/plugin-react": "^6.4.0",
     "jsdom": "^31.3.0",
     "msw": "^3.0.13",
     "typescript": "^5",
+    "vite": "^8.4.6",
     "vitest": "^5.1.2"
   },
   "engines": {
