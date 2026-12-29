@@ -11,17 +11,23 @@ export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   async function handleSubmit(e: React.SyntheticEvent<HTMLFormElement>) {
     e.preventDefault();
+
+    setSubmitting(true);
     setErrorMessage(null);
 
     const { error } = await supabaseBrowser.auth.signInWithPassword({ email, password });
     if (error) {
       setErrorMessage('メールアドレスかパスワードが誤っています');
+      setSubmitting(false);
       return;
     }
+
+    // 一覧画面に切り替わるまで再度押せないよう、成功時は非活性のままにする
     router.push('/');
   }
 
@@ -69,8 +75,8 @@ export default function LoginPage() {
           </div>
 
           <div className={styles.actions}>
-            <button type="submit" className={styles.btnLogin}>
-              ログイン
+            <button type="submit" className={styles.btnLogin} disabled={submitting}>
+              {submitting ? 'ログイン中...' : 'ログイン'}
             </button>
           </div>
 

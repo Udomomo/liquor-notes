@@ -72,3 +72,9 @@
 .btnLogin:active {
   background: #7a5840;
 }
+
+.btnLogin:disabled {
+  background: var(--header-bg);
+  opacity: 0.6;
+  cursor: not-allowed;
+}
