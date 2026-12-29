@@ -1,6 +1,7 @@
 import { http } from 'msw';
 import * as drinksRoute from '@/app/api/drinks/route';
 import * as drinkRoute from '@/app/api/drinks/[id]/route';
+import * as originalImageRoute from '@/app/api/drinks/[id]/originalImage/route';
 import { requestStorage } from './request-context';
 import { sessionCookie } from './supabase';
 
@@ -29,4 +30,6 @@ export const apiHandlers = [
     callApi(request, (r) => drinkRoute.PUT(r, toContext(params)))),
   http.delete<{ id: string }>(DRINK, ({ request, params }) =>
     callApi(request, (r) => drinkRoute.DELETE(r, toContext(params)))),
+  http.get<{ id: string }>(`${DRINK}/originalImage`, ({ request, params }) =>
+    callApi(request, (r) => originalImageRoute.GET(r, toContext(params)))),
 ];

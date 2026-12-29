@@ -108,3 +108,27 @@ test('レビューを削除すると、一覧画面に遷移する', async () =>
   expect(requests[0].body).toEqual({ archived: true });
   expect(getSupabaseRequests('DELETE')).toHaveLength(0);
 });
+
+test('一覧画面でサムネイルをクリックすると、元画像が表示される', async () => {
+  const user = userEvent.setup();
+  renderApp('/');
+  await user.click(
+    await screen.findByRole('button', { name: `${dassai.name}の写真を拡大表示` }),
+  );
+
+  const dialog = await screen.findByRole('dialog', { name: dassai.name });
+  const image = await within(dialog).findByAltText<HTMLImageElement>(dassai.name);
+  expect(image.src).toBe(
+    `http://supabase.test/storage/v1/object/sign/liquor-notes/${USER_ID}/00000000-0000-4000-8000-0000000000b1.png?expiresIn=60`,
+  );
+  // jsdom は画像を読み込まないため、読み込み完了を手動で通知する
+  fireEvent.load(image);
+  expect(within(dialog).getByRole('img', { name: dassai.name })).toBeTruthy();
+  expect(within(dialog).queryByRole('status', { name: '読み込み中' })).toBeNull();
+
+  expect(getSupabaseRequests('GET').at(-1)?.query).toMatchObject({
+    id: `eq.${dassai.id}`,
+    user_id: `eq.${USER_ID}`,
+    archived: 'eq.false',
+  });
+});
