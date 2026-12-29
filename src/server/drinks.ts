@@ -44,6 +44,34 @@ export const drinks = new Hono()
       })),
     );
   })
+  .post('/', requireAuth, async (c) => {
+    const { supabase, user } = c.var;
+
+    const body = await c.req.json<{
+      name: string;
+      rating: number;
+      memo?: string;
+      drunk_at: string;
+    }>();
+
+    const { data, error } = await supabase
+      .from('drinks')
+      .insert({
+        user_id: user.id,
+        name: body.name,
+        rating: body.rating,
+        memo: body.memo || null,
+        drunk_at: body.drunk_at,
+      })
+      .select('id')
+      .single();
+
+    if (error) {
+      return c.json({ error: 'Failed to create drink' }, 500);
+    }
+
+    return c.json({ id: (data as { id: string }).id }, 201);
+  })
   .get('/:id/originalImage', requireAuth, async (c) => {
     const { supabase, user } = c.var;
 
