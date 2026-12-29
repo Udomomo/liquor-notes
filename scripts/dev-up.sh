@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # 動作確認に必要なもの（ローカルの Supabase、.env.local、依存パッケージ）を用意する。
 # devcontainer と Claude Code のクラウドセッションの両方で使う。何度実行してもよい。
+# 動作確認が不要なセッションもあるため、毎回自動実行はせず、必要なときに実行する。
 # 背景: adr/02-cloud-session-environment.md
 set -euo pipefail
 

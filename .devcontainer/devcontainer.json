@@ -13,5 +13,6 @@
     "ghcr.io/devcontainers/features/docker-in-docker:2": {}
   },
   "postCreateCommand": "pnpm install && curl -fsSL https://claude.ai/install.sh | bash",
+  // devcontainer起動時に外部ブラウザで動かす場合のために、supabaseの54321ポートも開放する。
   "forwardPorts": [3000, 54321]
 }
