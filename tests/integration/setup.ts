@@ -9,7 +9,6 @@ vi.mock('next/link', async () => ({ default: (await import('./support/navigation
 vi.mock('next/navigation', async () => ({
   useRouter: (await import('./support/navigation')).useRouter,
 }));
-vi.mock('next/headers', async () => ({ cookies: (await import('./support/request-context')).cookies }));
 
 const server = setupServer(...apiHandlers, ...supabaseHandlers);
 

@@ -109,6 +109,19 @@ test('レビューを削除すると、一覧画面に遷移する', async () =>
   expect(getSupabaseRequests('DELETE')).toHaveLength(0);
 });
 
+test('存在しないレビューの更新と削除は 404 になる', async () => {
+  const url = '/api/drinks/00000000-0000-4000-8000-0000000000ff';
+  const updated = await fetch(url, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: '響', rating: 9, drunk_at: '2026-03-01' }),
+  });
+  const deleted = await fetch(url, { method: 'DELETE' });
+
+  expect(updated.status).toBe(404);
+  expect(deleted.status).toBe(404);
+});
+
 test('一覧画面でサムネイルをクリックすると、元画像が表示される', async () => {
   const user = userEvent.setup();
   renderApp('/');
