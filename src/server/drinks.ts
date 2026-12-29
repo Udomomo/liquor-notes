@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import { requireAuth } from '@/server/auth';
+import { uploadImage } from '@/server/upload-image';
 import { toDrink, type DrinkRow } from '@/server/toDrink';
 
 // /api/drinks 以下の API
@@ -102,4 +103,48 @@ export const drinks = new Hono()
     }
 
     return c.json({ originalImageUrl: signed.signedUrl });
+  })
+  .post('/:id/image', requireAuth, async (c) => {
+    const { supabase, user } = c.var;
+    const id = c.req.param('id');
+
+    // レビューの所有者確認
+    const { data: drink, error: fetchError } = await supabase
+      .from('drinks')
+      .select('id')
+      .eq('id', id)
+      .eq('user_id', user.id)
+      .single();
+
+    if (fetchError || !drink) {
+      return c.json({ error: 'Drink not found' }, 404);
+    }
+
+    const formData = await c.req.formData();
+    const imageFile = formData.get('image') as File | null;
+
+    if (!imageFile || imageFile.size === 0) {
+      return c.json({ error: 'Image is required' }, 400);
+    }
+
+    let imagePath: string;
+    try {
+      const result = await uploadImage(supabase, user.id, imageFile);
+      imagePath = result.imagePath;
+    } catch (err) {
+      const e = err as { message: string; status?: 400 | 500 };
+      return c.json({ error: e.message }, e.status ?? 500);
+    }
+
+    const { error: updateError } = await supabase
+      .from('drinks')
+      .update({ image_path: imagePath, updated_at: new Date().toISOString() })
+      .eq('id', id)
+      .eq('user_id', user.id);
+
+    if (updateError) {
+      return c.json({ error: 'Failed to update drink' }, 500);
+    }
+
+    return c.json({});
   });
