@@ -10,6 +10,7 @@ on:
       - '**.ts'
       - '**.tsx'
       - '**.mts'
+      - '.node-version'
       - 'package.json'
       - 'pnpm-lock.yaml'
 
@@ -30,15 +31,15 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@v7
+      - name: Read pnpm version
+        id: pnpm
+        run: echo "version=$(jq -r .engines.pnpm package.json)" >> "$GITHUB_OUTPUT"
+
+      # Node.jsのバージョンは.node-versionから読み取られる
+      - uses: pnpm/setup@v3
         with:
-          node-version-file: package.json
-
-      - name: Install pnpm
-        run: npm install -g "pnpm@$(jq -r .engines.pnpm package.json)"
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+          version: ${{ steps.pnpm.outputs.version }}
+          require-lockfile: true
 
       - name: Type check
         run: pnpm exec tsc --noEmit
