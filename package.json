@@ -9,8 +9,10 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@hono/vercel": "^1.0.1",
     "@supabase/ssr": "^0.8.0",
     "@supabase/supabase-js": "^2.97.0",
+    "hono": "^5.0.6",
     "next": "16.4.5",
     "react": "19.2.3",
     "react-dom": "19.2.3",
