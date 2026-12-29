@@ -8,7 +8,10 @@ on:
       - '**.html'
       - '**.css'
       - '**.ts'
+      - '**.tsx'
+      - '**.mts'
       - 'package.json'
+      - 'pnpm-lock.yaml'
 
 permissions:
   contents: read
