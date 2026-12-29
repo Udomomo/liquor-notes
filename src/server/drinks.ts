@@ -3,6 +3,10 @@ import { requireAuth } from '@/server/auth';
 import { uploadImage } from '@/server/upload-image';
 import { toDrink, type DrinkRow } from '@/server/toDrink';
 
+// image_path はサムネイルのファイル名（<uuid>.<ext>.webp）なので、末尾の .webp を除くと元画像のファイル名になる
+const toOriginalFileName = (imagePath: string) =>
+  imagePath.endsWith('.webp') ? imagePath.slice(0, -'.webp'.length) : imagePath;
+
 // /api/drinks 以下の API
 export const drinks = new Hono()
   .get('/', requireAuth, async (c) => {
@@ -45,6 +49,30 @@ export const drinks = new Hono()
       })),
     );
   })
+  .get('/:id', requireAuth, async (c) => {
+    const { supabase, user } = c.var;
+
+    const { data, error } = await supabase
+      .from('drinks')
+      .select('id, name, rating, memo, image_path, drunk_at')
+      .eq('id', c.req.param('id'))
+      .eq('user_id', user.id)
+      .single();
+
+    if (error || !data) {
+      return c.json({ error: 'Drink not found' }, 404);
+    }
+
+    const row = data as DrinkRow;
+    const originalFileName = row.image_path ? toOriginalFileName(row.image_path) : undefined;
+    const signedUrl = originalFileName
+      ? (await supabase.storage
+          .from('liquor-notes')
+          .createSignedUrl(`${user.id}/${originalFileName}`, 60)).data?.signedUrl
+      : undefined;
+
+    return c.json({ ...toDrink(row), thumbnailUrl: signedUrl });
+  })
   .get('/:id/originalImage', requireAuth, async (c) => {
     const { supabase, user } = c.var;
 
@@ -61,14 +89,9 @@ export const drinks = new Hono()
       return c.json({ error: 'Image not found' }, 404);
     }
 
-    // image_path はサムネイルのファイル名（<uuid>.<ext>.webp）なので、末尾の .webp を除くと元画像のファイル名になる
-    const originalFileName = imagePath.endsWith('.webp')
-      ? imagePath.slice(0, -'.webp'.length)
-      : imagePath;
-
     const { data: signed, error: signError } = await supabase.storage
       .from('liquor-notes')
-      .createSignedUrl(`${user.id}/${originalFileName}`, 60);
+      .createSignedUrl(`${user.id}/${toOriginalFileName(imagePath)}`, 60);
 
     if (signError || !signed?.signedUrl) {
       return c.json({ error: 'Failed to create signed URL' }, 500);
