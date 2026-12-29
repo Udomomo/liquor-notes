@@ -1,9 +1,50 @@
 import { Hono } from 'hono';
 import { requireAuth } from '@/server/auth';
 import { uploadImage } from '@/server/upload-image';
+import { toDrink, type DrinkRow } from '@/server/toDrink';
 
 // /api/drinks 以下の API
 export const drinks = new Hono()
+  .get('/', requireAuth, async (c) => {
+    const { supabase, user } = c.var;
+
+    const { data, error } = await supabase
+      .from('drinks')
+      .select('id, name, rating, memo, image_path, drunk_at')
+      .eq('user_id', user.id)
+      .eq('archived', false)
+      .order('drunk_at', { ascending: false });
+
+    if (error) {
+      return c.json({ error: 'Failed to fetch drinks' }, 500);
+    }
+
+    const rows = data as DrinkRow[];
+
+    const paths = rows
+      .filter((row) => row.image_path)
+      .map((row) => `${user.id}/${row.image_path}`);
+
+    const signedUrlMap: Record<string, string> = {};
+    if (paths.length > 0) {
+      const { data: signedUrls } = await supabase.storage
+        .from('liquor-notes-thumbnail')
+        .createSignedUrls(paths, 60);
+
+      for (const item of signedUrls ?? []) {
+        if (item.signedUrl && item.path) {
+          signedUrlMap[item.path.replace(`${user.id}/`, '')] = item.signedUrl;
+        }
+      }
+    }
+
+    return c.json(
+      rows.map((row) => ({
+        ...toDrink(row),
+        thumbnailUrl: row.image_path ? signedUrlMap[row.image_path] : undefined,
+      })),
+    );
+  })
   .get('/:id/originalImage', requireAuth, async (c) => {
     const { supabase, user } = c.var;
 

@@ -22,7 +22,7 @@ const DRINK = `${DRINKS}/:id`;
 const toContext = (params: { id: string }) => ({ params: Promise.resolve(params) });
 
 export const apiHandlers = [
-  http.get(DRINKS, ({ request }) => callApi(request, () => drinksRoute.GET())),
+  http.get(DRINKS, ({ request }) => callApi(request, async (r) => app.fetch(r))),
   http.post(DRINKS, ({ request }) => callApi(request, (r) => drinksRoute.POST(r))),
   http.get<{ id: string }>(DRINK, ({ request, params }) =>
     callApi(request, (r) => drinkRoute.GET(r, toContext(params)))),
