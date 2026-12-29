@@ -1,62 +1,14 @@
+import { handle } from '@hono/vercel';
 import { NextResponse } from 'next/server';
 import { createSupabaseServerClient } from '@/lib/supabase';
-import type { Drink } from '@/types';
-
-type DrinkRow = {
-  id: string;
-  name: string;
-  rating: number;
-  memo: string | null;
-  image_path: string | null;
-  drunk_at: string;
-};
-
-function toDrink(row: DrinkRow): Drink {
-  return {
-    id: row.id,
-    name: row.name,
-    rating: row.rating,
-    memo: row.memo ?? undefined,
-    thumbnailUrl: row.image_path ?? undefined,
-    drunkAt: row.drunk_at.replaceAll('-', '/'),
-  };
-}
+import { app } from '@/server/app';
+import { toDrink, type DrinkRow } from '@/server/toDrink';
 
 type RouteParams = { params: Promise<{ id: string }> };
 
-export async function GET(_request: Request, { params }: RouteParams) {
-  const supabase = await createSupabaseServerClient();
-  const { data: { user }, error: authError } = await supabase.auth.getUser();
-  if (authError || !user) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
-  const userId = user.id;
-
-  const { id } = await params;
-
-  const { data, error } = await supabase
-    .from('drinks')
-    .select('id, name, rating, memo, image_path, drunk_at')
-    .eq('id', id)
-    .eq('user_id', userId)
-    .single();
-
-  if (error || !data) {
-    return NextResponse.json({ error: 'Drink not found' }, { status: 404 });
-  }
-
-  const row = data as DrinkRow;
-  const originalFileName = row.image_path?.endsWith('.webp')
-    ? row.image_path.slice(0, -'.webp'.length)
-    : row.image_path;
-  const signedUrl = originalFileName
-    ? (await supabase.storage
-        .from('liquor-notes')
-        .createSignedUrl(`${userId}/${originalFileName}`, 60)).data?.signedUrl
-    : undefined;
-
-  return NextResponse.json({ ...toDrink(row), thumbnailUrl: signedUrl });
-}
+// このファイルがある間は [[...route]] に GET が届かず 405 になるため、ここから Hono に渡す。
+// PUT と DELETE を Hono に移したら、このファイルごと削除する。
+export const GET = handle(app);
 
 export async function PUT(request: Request, { params }: RouteParams) {
   const supabase = await createSupabaseServerClient();
