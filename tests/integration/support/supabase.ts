@@ -21,7 +21,7 @@ export const dassai = {
   name: '獺祭 純米大吟醸',
   rating: 9,
   memo: 'フルーティー',
-  image_path: null,
+  image_path: '00000000-0000-4000-8000-0000000000b1.png.webp',
   drunk_at: '2026-02-05',
 };
 
@@ -68,6 +68,10 @@ const recordRequest = async (request: Request): Promise<SupabaseRequest> => {
   return recorded;
 };
 
+// 署名付き URL から、対象のファイルと有効期限を確認できるようにする
+const toSignedPath = (bucket: string, path: string, expiresIn: number) =>
+  `/object/sign/${bucket}/${path}?expiresIn=${expiresIn}`;
+
 export const supabaseHandlers = [
   http.get(`${SUPABASE_URL}/auth/v1/user`, ({ request }) =>
     isAuthorized(request)
@@ -100,4 +104,33 @@ export const supabaseHandlers = [
         return HttpResponse.json({ message: 'Method not allowed' }, { status: 405 });
     }
   }),
+
+  // 複数ファイルの署名付き URL（一覧のサムネイル）
+  http.post<{ bucket: string }, { expiresIn: number; paths: string[] }>(
+    `${SUPABASE_URL}/storage/v1/object/sign/:bucket`,
+    async ({ request, params }) => {
+      if (!isAuthorized(request)) return unauthorized();
+      const { expiresIn, paths } = await request.json();
+      return HttpResponse.json(
+        paths.map((path) => ({
+          path,
+          signedURL: toSignedPath(params.bucket, path, expiresIn),
+          error: null,
+        })),
+      );
+    },
+  ),
+
+  // 1 ファイルの署名付き URL（元画像）
+  http.post<{ bucket: string; userId: string; fileName: string }, { expiresIn: number }>(
+    `${SUPABASE_URL}/storage/v1/object/sign/:bucket/:userId/:fileName`,
+    async ({ request, params }) => {
+      if (!isAuthorized(request)) return unauthorized();
+      const { bucket, userId, fileName } = params;
+      const { expiresIn } = await request.json();
+      return HttpResponse.json({
+        signedURL: toSignedPath(bucket, `${userId}/${fileName}`, expiresIn),
+      });
+    },
+  ),
 ];
