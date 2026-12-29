@@ -27,6 +27,8 @@ export const dassai = {
 
 const drinks = [yamazaki, dassai];
 
+const findDrink = (idQuery: string) => drinks.find((d) => idQuery === `eq.${d.id}`);
+
 // @supabase/ssr が保存する形式の、ログイン済みセッションの cookie
 const session = {
   access_token: ACCESS_TOKEN,
@@ -54,6 +56,18 @@ export const resetSupabaseRequests = () => {
 
 const isAuthorized = (request: Request) =>
   request.headers.get('authorization') === `Bearer ${ACCESS_TOKEN}`;
+
+// 1 件だけを求めるリクエストで、該当する行がないときの応答
+const noRows = () =>
+  HttpResponse.json(
+    {
+      code: 'PGRST116',
+      details: 'The result contains 0 rows',
+      hint: null,
+      message: 'Cannot coerce the result to a single JSON object',
+    },
+    { status: 406 },
+  );
 
 const unauthorized = () => HttpResponse.json({ message: 'Unauthorized' }, { status: 401 });
 
@@ -86,20 +100,19 @@ export const supabaseHandlers = [
     switch (method) {
       case 'GET': {
         if (!query.id) return HttpResponse.json(drinks);
-        const drink = drinks.find((d) => query.id === `eq.${d.id}`);
-        return drink
-          ? HttpResponse.json(drink)
-          : HttpResponse.json({ message: 'Not found' }, { status: 406 });
+        const drink = findDrink(query.id);
+        return drink ? HttpResponse.json(drink) : noRows();
       }
       case 'POST':
         return HttpResponse.json(
           { id: '00000000-0000-4000-8000-00000000000c' },
           { status: 201 },
         );
-      case 'PATCH':
-        return query.select
-          ? HttpResponse.json(yamazaki)
-          : new HttpResponse(null, { status: 204 });
+      case 'PATCH': {
+        if (!query.select) return new HttpResponse(null, { status: 204 });
+        const drink = findDrink(query.id);
+        return drink ? HttpResponse.json(drink) : noRows();
+      }
       default:
         return HttpResponse.json({ message: 'Method not allowed' }, { status: 405 });
     }

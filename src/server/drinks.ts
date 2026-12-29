@@ -101,6 +101,60 @@ export const drinks = new Hono()
 
     return c.json({ ...toDrink(row), thumbnailUrl: signedUrl });
   })
+  .put('/:id', requireAuth, async (c) => {
+    const { supabase, user } = c.var;
+
+    const body = await c.req.json<{
+      name: string;
+      rating: number;
+      memo?: string;
+      drunk_at: string;
+    }>();
+
+    const { data, error } = await supabase
+      .from('drinks')
+      .update({
+        name: body.name,
+        rating: body.rating,
+        memo: body.memo || null,
+        drunk_at: body.drunk_at,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', c.req.param('id'))
+      .eq('user_id', user.id)
+      .select('id, name, rating, memo, image_path, drunk_at')
+      .maybeSingle();
+
+    if (error) {
+      return c.json({ error: 'Failed to update drink' }, 500);
+    }
+    if (!data) {
+      return c.json({ error: 'Drink not found' }, 404);
+    }
+
+    return c.json(toDrink(data as DrinkRow));
+  })
+  .delete('/:id', requireAuth, async (c) => {
+    const { supabase, user } = c.var;
+
+    // 該当するレビューがあったかを判定するため、更新した行の id を受け取る
+    const { data, error } = await supabase
+      .from('drinks')
+      .update({ archived: true })
+      .eq('id', c.req.param('id'))
+      .eq('user_id', user.id)
+      .select('id')
+      .maybeSingle();
+
+    if (error) {
+      return c.json({ error: 'Failed to delete drink' }, 500);
+    }
+    if (!data) {
+      return c.json({ error: 'Drink not found' }, 404);
+    }
+
+    return c.body(null, 204);
+  })
   .get('/:id/originalImage', requireAuth, async (c) => {
     const { supabase, user } = c.var;
 

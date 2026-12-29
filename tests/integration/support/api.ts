@@ -1,33 +1,24 @@
 import { http } from 'msw';
-import * as drinkRoute from '@/app/api/drinks/[id]/route';
 import { app } from '@/server/app';
-import { requestStorage } from './request-context';
 import { sessionCookie } from './supabase';
 
-// 画面から /api へのリクエストを、mock ではなく実際の API の処理に渡す。
-// API を Hono に移したら、移したエンドポイントの渡し先を Hono アプリに変える。
+// 画面から /api へのリクエストを、mock ではなく実際の Hono アプリに渡す。
 
 // ブラウザが送るのと同じように、ログイン済みの cookie を付ける
-const callApi = (request: Request, handler: (request: Request) => Promise<Response>) => {
+const callApi = async ({ request }: { request: Request }) => {
   const headers = new Headers(request.headers);
   headers.set('cookie', sessionCookie);
-  const apiRequest = new Request(request, { headers });
-  return requestStorage.run(apiRequest, () => handler(apiRequest));
+  return app.fetch(new Request(request, { headers }));
 };
 
 const DRINKS = 'http://localhost:3000/api/drinks';
 const DRINK = `${DRINKS}/:id`;
 
-const toContext = (params: { id: string }) => ({ params: Promise.resolve(params) });
-
 export const apiHandlers = [
-  http.get(DRINKS, ({ request }) => callApi(request, async (r) => app.fetch(r))),
-  http.post(DRINKS, ({ request }) => callApi(request, async (r) => app.fetch(r))),
-  http.get(DRINK, ({ request }) => callApi(request, async (r) => app.fetch(r))),
-  http.put<{ id: string }>(DRINK, ({ request, params }) =>
-    callApi(request, (r) => drinkRoute.PUT(r, toContext(params)))),
-  http.delete<{ id: string }>(DRINK, ({ request, params }) =>
-    callApi(request, (r) => drinkRoute.DELETE(r, toContext(params)))),
-  http.get(`${DRINK}/originalImage`, ({ request }) =>
-    callApi(request, async (r) => app.fetch(r))),
+  http.get(DRINKS, callApi),
+  http.post(DRINKS, callApi),
+  http.get(DRINK, callApi),
+  http.put(DRINK, callApi),
+  http.delete(DRINK, callApi),
+  http.get(`${DRINK}/originalImage`, callApi),
 ];
