@@ -14,7 +14,7 @@ import Header from '@/components/Header/Header';
 import ImageUploader from '@/components/ImageUploader/ImageUploader';
 import RatingInput from '@/components/RatingInput/RatingInput';
 import Toast from '@/components/Toast/Toast';
-import styles from './page.module.css';
+import styles from '@/routes/_auth/drinks/new.module.css';
 
 export default function DrinkNewPage() {
   const router = useRouter();

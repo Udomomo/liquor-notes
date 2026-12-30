@@ -27,7 +27,11 @@ export const dassai = {
 
 const drinks = [yamazaki, dassai];
 
-const findDrink = (idQuery: string) => drinks.find((d) => idQuery === `eq.${d.id}`);
+// 新規作成したレビュー。一覧には含めず、作成後の画像アップロードで参照できるようにする
+const created = { ...yamazaki, id: '00000000-0000-4000-8000-00000000000c' };
+
+const findDrink = (idQuery: string) =>
+  [...drinks, created].find((d) => idQuery === `eq.${d.id}`);
 
 // @supabase/ssr が保存する形式の、ログイン済みセッションの cookie
 const session = {
@@ -50,8 +54,19 @@ let requests: SupabaseRequest[] = [];
 
 export const getSupabaseRequests = (method: string) => requests.filter((r) => r.method === method);
 
+type UploadedFile = {
+  bucket: string;
+  path: string;
+  contentType: string | null;
+};
+
+let uploadedFiles: UploadedFile[] = [];
+
+export const getUploadedFiles = () => uploadedFiles;
+
 export const resetSupabaseRequests = () => {
   requests = [];
+  uploadedFiles = [];
 };
 
 const isAuthorized = (request: Request) =>
@@ -114,7 +129,7 @@ export const supabaseHandlers = [
   // ログイン中のユーザーとして接続していなければ拒否する（実環境では RLS で拒否される）
   http.all(`${SUPABASE_URL}/rest/v1/drinks`, async ({ request }) => {
     if (!isAuthorized(request)) return unauthorized();
-    const { method, query } = await recordRequest(request);
+    const { method, query, body } = await recordRequest(request);
 
     switch (method) {
       case 'GET': {
@@ -123,10 +138,19 @@ export const supabaseHandlers = [
         return drink ? HttpResponse.json(drink) : noRows();
       }
       case 'POST':
-        return HttpResponse.json(
-          { id: '00000000-0000-4000-8000-00000000000c' },
-          { status: 201 },
-        );
+        // 日付が空だと、実際の DB と同じく date 型に変換できずエラーになる
+        if (!(body as { drunk_at: string }).drunk_at) {
+          return HttpResponse.json(
+            {
+              code: '22007',
+              details: null,
+              hint: null,
+              message: 'invalid input syntax for type date: ""',
+            },
+            { status: 400 },
+          );
+        }
+        return HttpResponse.json({ id: created.id }, { status: 201 });
       case 'PATCH': {
         if (!query.select) return new HttpResponse(null, { status: 204 });
         const drink = findDrink(query.id);
@@ -163,6 +187,18 @@ export const supabaseHandlers = [
       return HttpResponse.json({
         signedURL: toSignedPath(bucket, `${userId}/${fileName}`, expiresIn),
       });
+    },
+  ),
+
+  // 画像のアップロード（元画像とサムネイル）
+  http.post<{ bucket: string; userId: string; fileName: string }>(
+    `${SUPABASE_URL}/storage/v1/object/:bucket/:userId/:fileName`,
+    ({ request, params }) => {
+      if (!isAuthorized(request)) return unauthorized();
+      const { bucket, userId, fileName } = params;
+      const path = `${userId}/${fileName}`;
+      uploadedFiles.push({ bucket, path, contentType: request.headers.get('content-type') });
+      return HttpResponse.json({ Id: crypto.randomUUID(), Key: `${bucket}/${path}` });
     },
   ),
 ];

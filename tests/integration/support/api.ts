@@ -21,4 +21,5 @@ export const apiHandlers = [
   http.put(DRINK, callApi),
   http.delete(DRINK, callApi),
   http.get(`${DRINK}/originalImage`, callApi),
+  http.post(`${DRINK}/image`, callApi),
 ];
