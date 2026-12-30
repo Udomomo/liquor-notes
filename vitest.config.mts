@@ -11,8 +11,8 @@ export default defineConfig({
     environment: 'jsdom',
     environmentOptions: { jsdom: { url: 'http://localhost:3000' } },
     env: {
-      NEXT_PUBLIC_SUPABASE_URL: 'http://supabase.test',
-      NEXT_PUBLIC_SUPABASE_ANON_KEY: 'test-anon-key',
+      VITE_SUPABASE_URL: 'http://supabase.test',
+      VITE_SUPABASE_ANON_KEY: 'test-anon-key',
     },
   },
 });

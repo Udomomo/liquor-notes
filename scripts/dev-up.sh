@@ -23,7 +23,7 @@ is_cloud() {
 check_env_file() {
   [ -f "$ENV_FILE" ] || return 0
   local url
-  url=$(sed -n 's/^NEXT_PUBLIC_SUPABASE_URL=//p' "$ENV_FILE" | tail -1 | tr -d "\"'")
+  url=$(sed -n 's/^VITE_SUPABASE_URL=//p' "$ENV_FILE" | tail -1 | tr -d "\"'")
   case "$url" in
     '' | http://127.0.0.1:* | http://localhost:*) ;;
     *) die "$ENV_FILE がローカル以外の Supabase を指しています。退避してから実行してください。" ;;
@@ -73,11 +73,11 @@ write_env_file() {
   # 接続情報以外の行は残す
   tmp=$(mktemp)
   if [ -f "$ENV_FILE" ]; then
-    sed -E -e '/^NEXT_PUBLIC_SUPABASE_(URL|ANON_KEY)=/d' -e '$a\' "$ENV_FILE" >"$tmp"
+    sed -E -e '/^VITE_SUPABASE_(URL|ANON_KEY)=/d' -e '$a\' "$ENV_FILE" >"$tmp"
   fi
   {
-    echo "NEXT_PUBLIC_SUPABASE_URL=$url"
-    echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$key"
+    echo "VITE_SUPABASE_URL=$url"
+    echo "VITE_SUPABASE_ANON_KEY=$key"
   } >>"$tmp"
   cat "$tmp" >"$ENV_FILE"
   rm -f "$tmp"
