@@ -1,5 +1,5 @@
 # Liquor Notes
-お酒のレビューを記録するWebアプリケーションです。Next.js + Vercel + Supabaseで構築されています。
+お酒のレビューを記録するWebアプリケーションです。Vite + React（TanStack Router）+ Hono + Vercel + Supabaseで構築されています。
 
 # 開発方法
 - devcontainerを使用します。VS Codeでレポジトリを開き、devcontainerを起動してください。

@@ -40,7 +40,6 @@
 | ログイン画面 | Login Page | `LoginPage` | 認証を行う画面 |
 | カード | Card | `DrinkCard` | 一覧画面における1件の記録の表示単位 |
 | オーバーレイ | Overlay | `ImageOverlay` | サムネイルタップ時に元画像を全画面表示するUI |
-| 無限スクロール | Infinite Scroll | - | スクロール末尾で自動的に次のデータを読み込むUI |
 | 検索 | Search | `search` / `q` | お酒の名前による部分一致検索 |
 | フィルタ | Filter | `filter` | 評価による記録の絞り込み |
 
@@ -51,5 +50,6 @@
 |------|------|-----|
 | TypeScript 変数・プロパティ | camelCase | `drunkAt`, `imageUrl` |
 | DB カラム名 | snake_case | `drunk_at`, `image_url` |
-| API リクエスト/レスポンス | camelCase | `drunkAt`, `originalImageUrl` |
+| API リクエスト | snake_case | `drunk_at` |
+| API レスポンス | camelCase | `drunkAt`, `originalImageUrl` |
 | CSS クラス名 | camelCase | `drinkCard`, `cardContainer` |

@@ -13,7 +13,7 @@
 ### インポート
 - 相対パスではなくパスエイリアス（`@/`）を使用する
   - `import { Drink } from "@/types"`
-  - `import { supabase } from "@/lib/supabase/client"`
+  - `import { supabaseBrowser } from "@/lib/supabase-browser"`
 - 例外として、Vercel Functions で動く `api/` と `src/server/` では、拡張子つきの相対パスを使用する
   - `import { drinks } from "./drinks.ts"`
   - Vercel Functions は `@/` や拡張子の省略を解決せず、ビルドが通っても実行時に失敗するため。`pnpm check:api` で確認できる
@@ -24,7 +24,7 @@
 - 副作用のない関数を優先する
 
 ### エラーハンドリング
-- API Route Handlers ではtry-catchで例外を捕捉し、適切なHTTPステータスコードを返す
+- API（`src/server/`）ではtry-catchで例外を捕捉し、適切なHTTPステータスコードを返す
 - クライアントサイドではユーザーに分かりやすいエラーメッセージを表示する
 
 ## 2. 命名規則
@@ -35,9 +35,10 @@
 | コンポーネントディレクトリ | PascalCase | `DrinkCard/` |
 | コンポーネントファイル | PascalCase | `DrinkCard.tsx` |
 | CSS Modules | PascalCase + `.module.css` | `DrinkCard.module.css` |
-| ページファイル | Next.js規約に従う | `page.tsx`, `layout.tsx` |
-| Route Handler | Next.js規約に従う | `route.ts` |
-| ユーティリティ | camelCase | `image.ts` |
+| 画面のルートファイル | TanStack Router のファイルベースルーティングの規約に従う | `__root.tsx`, `_auth.tsx`, `$id.edit.tsx` |
+| 画面の CSS Modules | ルートファイルと同じ名前 + `.module.css` | `new.module.css`, `$id.edit.module.css` |
+| API のルートファイル | リソース名 | `drinks.ts` |
+| ユーティリティ | camelCase | `toDrink.ts` |
 | 型定義ファイル | camelCase | `index.ts` |
 
 ### コード
@@ -48,7 +49,8 @@
 | 定数 | UPPER_SNAKE_CASE | `MAX_IMAGE_SIZE` |
 | CSSクラス名 | camelCase | `styles.cardContainer` |
 | DB カラム名 | snake_case | `drunk_at`, `image_path` |
-| API パラメータ | snake_case | `rating_min`, `per_page` |
+| API リクエストの項目 | snake_case | `drunk_at` |
+| API レスポンスの項目 | camelCase | `drunkAt`, `thumbnailUrl` |
 
 ## 3. スタイリング規約
 
@@ -74,7 +76,7 @@
 - `tests/integration/` に配置する
 - 画面の操作から API の処理までは実際のコードを動かし、Supabase への通信だけを MSW で mock する
 - 画面の表示に加えて、Supabase に送られる内容（条件・登録内容）を確認する
-- API を Hono に移すときは `tests/integration/support/api.ts` の渡し先を変え、テスト本文は変えない
+- 画面から `/api` へのリクエストは、`tests/integration/support/api.ts` で実際の Hono アプリに渡す。API のエンドポイントを追加したときは、ここにも追加する
 
 ### E2Eテスト
 - 機能が安定した段階で段階的に導入する

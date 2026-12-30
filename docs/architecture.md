@@ -5,15 +5,16 @@
 ### フロントエンド
 | 技術 | 用途 |
 |------|------|
-| Next.js (App Router) | フレームワーク |
 | React | UIライブラリ |
+| TanStack Router | ルーティング（ファイルベース） |
+| Vite | ビルド・開発サーバー |
 | TypeScript | 言語 |
 | CSS Modules | スタイリング |
 
 ### バックエンド
 | 技術 | 用途 |
 |------|------|
-| Next.js Route Handlers | APIエンドポイント |
+| Hono | APIエンドポイント（Vercel Functions 上で動作） |
 | Supabase Auth | 認証（メール+パスワード） |
 | Supabase Database | データベース（PostgreSQL） |
 | Supabase Storage | 画像ストレージ |
@@ -21,7 +22,7 @@
 ### インフラ
 | 技術 | 用途 |
 |------|------|
-| Vercel | ホスティング・デプロイ |
+| Vercel | ホスティング（静的配信 + Vercel Functions）・デプロイ |
 | Supabase | BaaS（DB・認証・ストレージ） |
 
 ## 2. システム構成図
@@ -33,7 +34,8 @@ graph TB
     end
 
     subgraph Vercel
-        NextApp[Next.js App<br/>フロントエンド + Route Handlers]
+        SPA[静的ファイル<br/>Vite + React + TanStack Router]
+        API[Vercel Functions<br/>Hono]
     end
 
     subgraph Supabase
@@ -42,29 +44,38 @@ graph TB
         Storage[(Supabase Storage<br/>画像ファイル)]
     end
 
-    Browser --> NextApp
-    NextApp --> Auth
-    NextApp --> DB
-    NextApp --> Storage
+    Browser -->|/api 以外| SPA
+    Browser -->|/api/*| API
+    Browser -->|ログイン・ログアウト| Auth
+    Browser -->|署名付きURLで画像を取得| Storage
+    API -->|ログイン確認| Auth
+    API --> DB
+    API --> Storage
 ```
 
 ### リクエストフロー
-1. ブラウザが Vercel 上の Next.js アプリにアクセス
-2. Next.js の Route Handlers が API リクエストを処理
-3. Supabase Auth でセッション検証
-4. Supabase Database（PostgreSQL）でデータ操作
-5. Supabase Storage で画像の保存・取得
+1. ブラウザが Vercel から静的ファイルを取得し、画面を表示（`/api` 以外のパスには `index.html` を返す）
+2. ログイン・ログアウトは、ブラウザから Supabase Auth を直接呼び出す
+3. `/api/*` へのリクエストは、Vercel Functions 上の Hono が処理
+4. Hono のミドルウェアが Supabase Auth でセッションを検証
+5. Supabase Database（PostgreSQL）でデータ操作
+6. Supabase Storage に画像を保存し、取得用の署名付きURLを発行
+7. ブラウザが署名付きURLで Supabase Storage から画像を取得
+
+`/api/*` と `index.html` の振り分けは `vercel.json` の rewrite で行う。Next.js からこの構成に移行した経緯は `adr/01-migration-from-nextjs.md` を参照。
 
 ## 3. 開発ツールと手法
 
 ### パッケージマネージャー
 - **pnpm**
 
-### リンター・フォーマッター
+### 静的チェック
 | ツール | 用途 |
 |--------|------|
-| ESLint | コード品質チェック |
-| Prettier | コードフォーマット |
+| TypeScript（`pnpm exec tsc --noEmit`） | 型チェック |
+| `pnpm check:api` | Vercel Functions で API を読み込めることの確認 |
+
+どちらもプルリクエストの GitHub Actions で実行する。リンターとフォーマッターは導入していない。
 
 ### ORM
 | ツール | 用途 |
@@ -97,8 +108,9 @@ graph TB
 ### 認証
 - Supabase Auth のメール+パスワード認証を使用
 - サインアップはSupabase管理画面またはシードスクリプトで行い、アプリ上にサインアップ導線は設けない
-- セッション管理は Supabase Auth のトークンベース認証を利用
-- Next.js の Middleware で未認証アクセスをログイン画面にリダイレクト
+- セッション管理は Supabase Auth のトークンベース認証を利用し、`@supabase/ssr` でセッションを cookie に保存する
+- 画面側は、認証が必要な画面の親ルート（`src/routes/_auth.tsx`）の `beforeLoad` でセッションの有無を確認し、なければログイン画面にリダイレクトする
+- 画面側の確認は表示を切り替えるためのもので、認証の検証は API 側のミドルウェア（`src/server/auth.ts` の `requireAuth`）で行う。未認証の場合は 401 を返す
 
 ### 画像処理
 - アップロード対応形式: JPEG, PNG
@@ -112,16 +124,18 @@ graph TB
 | NEXT_PUBLIC_SUPABASE_URL | Supabase プロジェクトURL |
 | NEXT_PUBLIC_SUPABASE_ANON_KEY | Supabase 匿名キー |
 
+- 画面側は `import.meta.env`、API 側は `process.env` から読み取る
+- `NEXT_PUBLIC_` は Next.js を使っていたときの名前を引き継いだもの。Vite が画面側に公開するのは `VITE_` で始まる変数だけなので、`vite.config.mts` の `envPrefix` に `NEXT_PUBLIC_` を加えている
+
 ## 5. パフォーマンス要件
 
 | 項目 | 目標値 |
 |------|--------|
 | 一覧画面の初回表示 | 1秒以内 |
-| 無限スクロールの追加読み込み | 500ms以内 |
 | 画像アップロード（5MB以下） | 5秒以内 |
 | サムネイル生成 | アップロード処理に含む |
 
 ### 最適化方針
-- Next.js の Image コンポーネントによる画像最適化
-- 一覧APIのカーソルベースページネーションによる効率的なデータ取得
+- 一覧では元画像ではなく、アップロード時に生成したサムネイルを表示する
+- 画面ごとにコードを分割し、表示に必要な分だけを読み込む（TanStack Router の `autoCodeSplitting`）
 - Supabase Storage からの画像配信（CDN経由）
