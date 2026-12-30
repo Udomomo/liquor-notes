@@ -40,14 +40,17 @@ graph TB
 
 ```mermaid
 erDiagram
+    auth_users ||--o| users : "id を共有"
     users ||--o{ drinks : "has many"
 
+    auth_users {
+        uuid id PK "Supabase Auth が管理"
+    }
+
     users {
-        uuid id PK
-        string email UK "メールアドレス"
-        string password_hash "パスワードハッシュ"
-        datetime created_at "作成日時"
-        datetime updated_at "更新日時"
+        uuid id PK, FK "ユーザーID"
+        timestamptz created_at "作成日時"
+        timestamptz updated_at "更新日時"
     }
 
     drinks {
@@ -56,10 +59,11 @@ erDiagram
         string name "お酒の名前"
         decimal rating "評価（1.0〜10.0）"
         text memo "感想メモ（任意）"
-        string image_path "画像ファイルパス"
+        string image_path "サムネイルのファイル名（任意）"
         date drunk_at "飲んだ日付"
-        datetime created_at "作成日時"
-        datetime updated_at "更新日時"
+        timestamptz created_at "作成日時"
+        timestamptz updated_at "更新日時"
+        boolean archived "削除済みか"
     }
 ```
 
@@ -67,32 +71,36 @@ erDiagram
 
 #### users テーブル
 
+メールアドレスとパスワードは Supabase Auth の `auth.users` テーブルが管理し、`users` には持たない。
+
 | カラム名 | 型 | 制約 | 説明 |
 |----------|-----|------|------|
-| id | UUID | PK, DEFAULT gen_random_uuid() | ユーザーID |
-| email | VARCHAR(255) | UNIQUE, NOT NULL | メールアドレス |
-| password_hash | VARCHAR(255) | NOT NULL | bcryptハッシュ化パスワード |
-| created_at | DATETIME | NOT NULL | 作成日時 |
-| updated_at | DATETIME | NOT NULL | 更新日時 |
+| id | UUID | PK, FK(auth.users.id) | ユーザーID（Supabase Auth のユーザーIDと同じ値） |
+| created_at | TIMESTAMPTZ | NOT NULL, DEFAULT now() | 作成日時 |
+| updated_at | TIMESTAMPTZ | NOT NULL, DEFAULT now() | 更新日時 |
 
 #### drinks テーブル
 
 | カラム名 | 型 | 制約 | 説明 |
 |----------|-----|------|------|
 | id | UUID | PK, DEFAULT gen_random_uuid() | 記録ID |
-| user_id | UUID | FK(users.id), NOT NULL | ユーザーID |
+| user_id | UUID | FK(users.id) ON DELETE CASCADE, NOT NULL | ユーザーID |
 | name | VARCHAR(255) | NOT NULL | お酒の名前 |
-| rating | DECIMAL(3,1) | NOT NULL, CHECK(1.0〜10.0) | 評価 |
+| rating | NUMERIC(3,1) | NOT NULL, CHECK(1.0〜10.0) | 評価 |
 | memo | TEXT | NULL | 感想メモ |
-| image_path | VARCHAR(500) | NULL | 画像ファイルパス |
+| image_path | VARCHAR(500) | NULL | サムネイルのファイル名（`<image_uuid>.<ext>.webp`）。末尾の `.webp` を除くと元画像のファイル名になる |
 | drunk_at | DATE | NOT NULL | 飲んだ日付 |
-| created_at | DATETIME | NOT NULL | 作成日時 |
-| updated_at | DATETIME | NOT NULL | 更新日時 |
+| created_at | TIMESTAMPTZ | NOT NULL, DEFAULT now() | 作成日時 |
+| updated_at | TIMESTAMPTZ | NOT NULL, DEFAULT now() | 更新日時 |
+| archived | BOOLEAN | NOT NULL, DEFAULT false | 削除済みかどうか。記録の削除時に true にする |
 
 **インデックス:**
 - `drinks(user_id)` - ユーザーごとの記録取得
 - `drinks(user_id, drunk_at)` - 日付順の一覧表示
-- `drinks(user_id, name)` - 名前検索
+- `drinks(user_id, name)` - 名前検索（検索は画面側で行うため、現在は使用していない）
+
+**アクセス制御:**
+- どちらのテーブルも RLS（行単位のアクセス制御）を有効にし、ログイン中のユーザー本人の行だけにアクセスを許可する
 
 ## 3. 画面遷移図
 
