@@ -9,12 +9,14 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthRouteImport } from './routes/_auth'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as AuthIndexRouteImport } from './routes/_auth/index'
+import { Route as AuthDrinksNewRouteImport } from './routes/_auth/drinks/new'
+import { Route as AuthDrinksIdEditRouteImport } from './routes/_auth/drinks/$id.edit'
 
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+const AuthRoute = AuthRouteImport.update({
+  id: '/_auth',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -22,40 +24,68 @@ const LoginRoute = LoginRouteImport.update({
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthIndexRoute = AuthIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthDrinksNewRoute = AuthDrinksNewRouteImport.update({
+  id: '/drinks/new',
+  path: '/drinks/new',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthDrinksIdEditRoute = AuthDrinksIdEditRouteImport.update({
+  id: '/drinks/$id/edit',
+  path: '/drinks/$id/edit',
+  getParentRoute: () => AuthRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
+  '/': typeof AuthIndexRoute
   '/login': typeof LoginRoute
+  '/drinks/new': typeof AuthDrinksNewRoute
+  '/drinks/$id/edit': typeof AuthDrinksIdEditRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
   '/login': typeof LoginRoute
+  '/': typeof AuthIndexRoute
+  '/drinks/new': typeof AuthDrinksNewRoute
+  '/drinks/$id/edit': typeof AuthDrinksIdEditRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
+  '/_auth': typeof AuthRouteWithChildren
   '/login': typeof LoginRoute
+  '/_auth/': typeof AuthIndexRoute
+  '/_auth/drinks/new': typeof AuthDrinksNewRoute
+  '/_auth/drinks/$id/edit': typeof AuthDrinksIdEditRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/login'
+  fullPaths: '/' | '/login' | '/drinks/new' | '/drinks/$id/edit'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/login'
-  id: '__root__' | '/' | '/login'
+  to: '/login' | '/' | '/drinks/new' | '/drinks/$id/edit'
+  id:
+    | '__root__'
+    | '/_auth'
+    | '/login'
+    | '/_auth/'
+    | '/_auth/drinks/new'
+    | '/_auth/drinks/$id/edit'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
+  AuthRoute: typeof AuthRouteWithChildren
   LoginRoute: typeof LoginRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
-      path: '/'
+    '/_auth': {
+      id: '/_auth'
+      path: ''
       fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+      preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -65,11 +95,46 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_auth/': {
+      id: '/_auth/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof AuthIndexRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_auth/drinks/new': {
+      id: '/_auth/drinks/new'
+      path: '/drinks/new'
+      fullPath: '/drinks/new'
+      preLoaderRoute: typeof AuthDrinksNewRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_auth/drinks/$id/edit': {
+      id: '/_auth/drinks/$id/edit'
+      path: '/drinks/$id/edit'
+      fullPath: '/drinks/$id/edit'
+      preLoaderRoute: typeof AuthDrinksIdEditRouteImport
+      parentRoute: typeof AuthRoute
+    }
   }
 }
 
+interface AuthRouteChildren {
+  AuthIndexRoute: typeof AuthIndexRoute
+  AuthDrinksNewRoute: typeof AuthDrinksNewRoute
+  AuthDrinksIdEditRoute: typeof AuthDrinksIdEditRoute
+}
+
+const AuthRouteChildren: AuthRouteChildren = {
+  AuthIndexRoute: AuthIndexRoute,
+  AuthDrinksNewRoute: AuthDrinksNewRoute,
+  AuthDrinksIdEditRoute: AuthDrinksIdEditRoute,
+}
+
+const AuthRouteWithChildren = AuthRoute._addFileChildren(AuthRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
+  AuthRoute: AuthRouteWithChildren,
   LoginRoute: LoginRoute,
 }
 export const routeTree = rootRouteImport
