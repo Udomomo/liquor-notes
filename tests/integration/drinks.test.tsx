@@ -1,30 +1,46 @@
 import { fireEvent, screen, within } from '@testing-library/react';
 import userEvent, { type UserEvent } from '@testing-library/user-event';
-import { expect, test } from 'vitest';
-import { renderApp } from './support/app';
-import { getCurrentPath } from './support/navigation';
-import { dassai, getSupabaseRequests, USER_ID, yamazaki } from './support/supabase';
+import { afterEach, beforeEach, expect, test } from 'vitest';
+import { supabaseBrowser } from '@/lib/supabase-browser';
+import { renderRouter } from './support/router';
+import {
+  dassai,
+  EMAIL,
+  getSupabaseRequests,
+  PASSWORD,
+  USER_ID,
+  yamazaki,
+} from './support/supabase';
 
-const expectListPage = async () => {
+beforeEach(async () => {
+  await supabaseBrowser.auth.signInWithPassword({ email: EMAIL, password: PASSWORD });
+});
+
+afterEach(async () => {
+  await supabaseBrowser.auth.signOut();
+});
+
+const expectListPage = async (router: ReturnType<typeof renderRouter>) => {
   expect(await screen.findByRole('heading', { name: yamazaki.name })).toBeTruthy();
   expect(screen.getByRole('heading', { name: dassai.name })).toBeTruthy();
   expect(screen.getByRole('searchbox', { name: 'お酒の名前で検索' })).toBeTruthy();
-  expect(getCurrentPath()).toBe('/');
+  expect(router.state.location.pathname).toBe('/');
 };
 
 const findNameInput = () => screen.findByRole<HTMLInputElement>('textbox', { name: /お酒の名前/ });
 
 const openYamazakiEditPage = async (user: UserEvent) => {
-  renderApp('/');
+  const router = renderRouter('/');
   const heading = await screen.findByRole('heading', { name: yamazaki.name });
   const card = heading.closest('article')!;
   await user.click(within(card).getByRole('link', { name: '編集' }));
+  return router;
 };
 
 test('一覧画面に検索欄とレビューのタイトルが表示される', async () => {
-  renderApp('/');
+  const router = renderRouter('/');
 
-  await expectListPage();
+  await expectListPage(router);
   const requests = getSupabaseRequests('GET');
   expect(requests).toHaveLength(1);
   expect(requests[0].query).toMatchObject({
@@ -36,7 +52,7 @@ test('一覧画面に検索欄とレビューのタイトルが表示される',
 
 test('レビューを新規作成すると、一覧画面に遷移する', async () => {
   const user = userEvent.setup();
-  renderApp('/');
+  const router = renderRouter('/');
   await user.click(await screen.findByRole('link', { name: '＋ 新規' }));
 
   await user.type(await findNameInput(), '響 JAPANESE HARMONY');
@@ -45,7 +61,7 @@ test('レビューを新規作成すると、一覧画面に遷移する', async
   await user.type(screen.getByRole('textbox', { name: '感想メモ' }), 'まろやか');
   await user.click(screen.getByRole('button', { name: '保存する' }));
 
-  await expectListPage();
+  await expectListPage(router);
   const requests = getSupabaseRequests('POST');
   expect(requests).toHaveLength(1);
   expect(requests[0].body).toEqual({
@@ -59,7 +75,7 @@ test('レビューを新規作成すると、一覧画面に遷移する', async
 
 test('レビューを編集すると、一覧画面に遷移する', async () => {
   const user = userEvent.setup();
-  await openYamazakiEditPage(user);
+  const router = await openYamazakiEditPage(user);
 
   const nameInput = await findNameInput();
   expect(nameInput.value).toBe(yamazaki.name);
@@ -72,7 +88,7 @@ test('レビューを編集すると、一覧画面に遷移する', async () =>
   await user.type(nameInput, '山崎18年');
   await user.click(screen.getByRole('button', { name: '保存する' }));
 
-  await expectListPage();
+  await expectListPage(router);
   const requests = getSupabaseRequests('PATCH');
   expect(requests).toHaveLength(1);
   expect(requests[0].query).toMatchObject({
@@ -90,7 +106,7 @@ test('レビューを編集すると、一覧画面に遷移する', async () =>
 
 test('レビューを削除すると、一覧画面に遷移する', async () => {
   const user = userEvent.setup();
-  await openYamazakiEditPage(user);
+  const router = await openYamazakiEditPage(user);
   await findNameInput();
 
   await user.click(screen.getByRole('button', { name: '削除' }));
@@ -98,7 +114,7 @@ test('レビューを削除すると、一覧画面に遷移する', async () =>
   expect(within(dialog).getByText('本当に削除してよろしいですか？')).toBeTruthy();
   await user.click(within(dialog).getByRole('button', { name: '削除' }));
 
-  await expectListPage();
+  await expectListPage(router);
   const requests = getSupabaseRequests('PATCH');
   expect(requests).toHaveLength(1);
   expect(requests[0].query).toMatchObject({
@@ -124,7 +140,7 @@ test('存在しないレビューの更新と削除は 404 になる', async () 
 
 test('一覧画面でサムネイルをクリックすると、元画像が表示される', async () => {
   const user = userEvent.setup();
-  renderApp('/');
+  const router = renderRouter('/');
   await user.click(
     await screen.findByRole('button', { name: `${dassai.name}の写真を拡大表示` }),
   );

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router';
-import TanStackHeader from '@/components/Header/TanStackHeader';
+import Header from '@/components/Header/Header';
 import Toast from '@/components/Toast/Toast';
 import { supabaseBrowser } from '@/lib/supabase-browser';
 import styles from '@/routes/login.module.css';
@@ -31,7 +31,7 @@ const LoginPage = () => {
 
   return (
     <>
-      <TanStackHeader variant="auth" />
+      <Header variant="auth" />
 
       {errorMessage && (
         <Toast message={errorMessage} onClose={() => setErrorMessage(null)} />

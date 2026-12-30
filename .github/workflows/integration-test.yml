@@ -45,5 +45,9 @@ jobs:
       - name: Type check
         run: pnpm exec tsc --noEmit
 
+      # Vercel では @/ や拡張子のない import が実行時に失敗するため、読み込めることを確認する
+      - name: Check API entry
+        run: pnpm check:api
+
       - name: Test
         run: pnpm test

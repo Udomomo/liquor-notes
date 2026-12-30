@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
-import TanStackHeader from '@/components/Header/TanStackHeader';
+import Header from '@/components/Header/Header';
 import ImageUploader from '@/components/ImageUploader/ImageUploader';
 import RatingInput from '@/components/RatingInput/RatingInput';
 import Toast from '@/components/Toast/Toast';
@@ -102,7 +102,7 @@ const DrinkEditPage = () => {
 
   return (
     <>
-      <TanStackHeader variant="page" title="記録編集" backHref="/" />
+      <Header variant="page" title="記録編集" backHref="/" />
 
       <main className={styles.main}>
         <div className={styles.deleteRow}>

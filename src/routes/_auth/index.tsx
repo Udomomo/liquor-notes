@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link, createFileRoute } from '@tanstack/react-router';
-import TanStackHeader from '@/components/Header/TanStackHeader';
-import TanStackDrinkCard from '@/components/DrinkCard/TanStackDrinkCard';
+import Header from '@/components/Header/Header';
+import DrinkCard from '@/components/DrinkCard/DrinkCard';
 import SearchBar from '@/components/SearchBar/SearchBar';
 import RatingFilter from '@/components/RatingFilter/RatingFilter';
 import Toast from '@/components/Toast/Toast';
@@ -42,7 +42,7 @@ const DrinkListPage = () => {
 
   return (
     <>
-      <TanStackHeader variant="site" />
+      <Header variant="site" />
 
       {errorMessage && (
         <Toast message={errorMessage} onClose={() => setErrorMessage(null)} />
@@ -81,7 +81,7 @@ const DrinkListPage = () => {
             <p className={styles.status}>記録がありません</p>
           ) : (
             filtered.map((drink) => (
-              <TanStackDrinkCard key={drink.id} drink={drink} onThumbnailClick={setOverlayDrink} />
+              <DrinkCard key={drink.id} drink={drink} onThumbnailClick={setOverlayDrink} />
             ))
           )}
         </div>

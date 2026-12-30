@@ -1,5 +1,3 @@
-'use client';
-
 import styles from './SearchBar.module.css';
 
 type SearchBarProps = {

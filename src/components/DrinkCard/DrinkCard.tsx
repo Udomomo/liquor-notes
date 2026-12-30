@@ -1,7 +1,5 @@
-'use client';
-
 import { useState } from 'react';
-import Link from 'next/link';
+import { Link } from '@tanstack/react-router';
 import RatingDisplay from '@/components/RatingDisplay/RatingDisplay';
 import styles from './DrinkCard.module.css';
 import type { Drink } from '@/types';
@@ -11,13 +9,12 @@ type DrinkCardProps = {
   onThumbnailClick?: (drink: Drink) => void;
 };
 
-export default function DrinkCard({ drink, onThumbnailClick }: DrinkCardProps) {
+const DrinkCard = ({ drink, onThumbnailClick }: DrinkCardProps) => {
   const [imgLoaded, setImgLoaded] = useState(false);
 
   const thumbContent = (
     <>
       {drink.thumbnailUrl && (
-        // eslint-disable-next-line @next/next/no-img-element
         <img
           src={drink.thumbnailUrl}
           alt={drink.name}
@@ -54,7 +51,7 @@ export default function DrinkCard({ drink, onThumbnailClick }: DrinkCardProps) {
         <div className={styles.info}>
           <div className={styles.infoHeader}>
             <h2 className={styles.name}>{drink.name}</h2>
-            <Link href={`/drinks/${drink.id}/edit`} className={styles.btnEdit}>
+            <Link to="/drinks/$id/edit" params={{ id: drink.id }} className={styles.btnEdit}>
               編集
             </Link>
           </div>
@@ -67,4 +64,6 @@ export default function DrinkCard({ drink, onThumbnailClick }: DrinkCardProps) {
       {drink.memo && <p className={styles.memo}>{drink.memo}</p>}
     </article>
   );
-}
+};
+
+export default DrinkCard;

@@ -1,5 +1,3 @@
-'use client';
-
 import styles from './ConfirmDialog.module.css';
 
 type ConfirmDialogProps = {

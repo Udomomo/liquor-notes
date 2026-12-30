@@ -1,5 +1,3 @@
-'use client';
-
 import { useState } from 'react';
 import RatingDisplay from '@/components/RatingDisplay/RatingDisplay';
 import styles from './RatingInput.module.css';
