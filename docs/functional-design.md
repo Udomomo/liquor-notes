@@ -165,7 +165,6 @@ stateDiagram-v2
 │ │ い。                   ││
 │ └───────────────────────┘│
 │           ...           │
-│   (無限スクロールで追加読込) │
 └─────────────────────────┘
 ```
 
@@ -276,86 +275,95 @@ stateDiagram-v2
 
 ## 6. API設計
 
+`/api` 以下のエンドポイントは Hono で実装する（`src/server/`）。
+
 ### 6.1 認証
 
-#### POST /api/auth/login
-ログイン
+ログイン・ログアウトの API は設けない。ブラウザから Supabase Auth を直接呼び出す（`supabase.auth.signInWithPassword` / `signOut`）。
 
-**リクエスト:**
-```json
-{
-  "email": "user@example.com",
-  "password": "password123"
-}
-```
-
-**レスポンス（200）:**
-```json
-{
-  "token": "eyJhbGciOiJIUzI1NiIs..."
-}
-```
-
-**エラー（401）:**
-```json
-{
-  "error": "メールアドレスまたはパスワードが正しくありません"
-}
-```
-
-#### POST /api/auth/logout
-ログアウト
-
-**レスポンス（204）:** No Content
+ログインするとセッションが cookie に保存され、同じオリジンの API へのリクエストで自動的に送られる。API はこの cookie を使って、リクエストごとに Supabase Auth でユーザーを確認する。
 
 ### 6.2 お酒の記録
 
-すべてのエンドポイントは認証必須。
+すべてのエンドポイントは認証必須で、自分の記録だけを対象とする。
 
-#### GET /api/drinks
-記録一覧を取得
+#### 共通のエラー
 
-**クエリパラメータ:**
+エラー時のレスポンスは次の形式で返す。
 
-| パラメータ | 型 | 説明 |
-|-----------|-----|------|
-| q | string | 名前の部分一致検索 |
-| rating_min | decimal | 評価の最小値 |
-| rating_max | decimal | 評価の最大値 |
-| cursor | integer | 次の取得開始位置（前回レスポンスの next_cursor） |
-| limit | integer | 取得件数（デフォルト: 20） |
-
-**レスポンス（200）:**
 ```json
 {
-  "drinks": [
-    {
-      "id": 1,
-      "name": "山崎12年",
-      "rating": 8.5,
-      "memo": "香りが華やかで...",
-      "image_url": "/api/images/abc123.jpg",
-      "thumbnail_url": "/api/images/abc123_thumb.jpg",
-      "drunk_at": "2026-02-10",
-      "created_at": "2026-02-10T20:30:00Z"
-    }
-  ],
-  "next_cursor": 21,
-  "has_more": true
+  "error": "Drink not found"
 }
 ```
 
+- `401`: 未ログイン
+- `500`: Supabase での処理に失敗。リクエストの値は API では検証しておらず、データベースの制約に違反した場合（評価が範囲外など）も `500` になる
+
+`GET /api/drinks/:id`、`GET /api/drinks/:id/originalImage`、`POST /api/drinks/:id/image` で記録の取得に失敗した場合は、原因によらず `404` を返す。
+
+以下の各エンドポイントには、これ以外のエラーと、`500` のうち補足が必要なものだけを記載する。
+
+#### Drink の形式
+
+`GET /api/drinks`、`GET /api/drinks/:id`、`PUT /api/drinks/:id` が返す記録の形式（`src/types/index.ts` の `Drink`）。
+
+| フィールド | 型 | 必須 | 説明 |
+|-----------|-----|------|------|
+| id | string | Yes | 記録ID（UUID） |
+| name | string | Yes | お酒の名前 |
+| rating | number | Yes | 評価（1.0〜10.0） |
+| memo | string | No | 感想メモ。未登録の場合は省略 |
+| thumbnailUrl | string | No | 画像。未登録の場合は省略。値の内容はエンドポイントによって異なる |
+| drunkAt | string | Yes | 飲んだ日付（`YYYY/MM/DD`） |
+
+#### GET /api/drinks
+記録の一覧を、飲んだ日付の新しい順にすべて取得
+
+クエリパラメータはない。名前の検索と評価のフィルタは、取得した一覧に対して画面側で行う。
+
+**処理内容:**
+- 削除済み（`drinks.archived` が true）の記録は含めない
+- `thumbnailUrl` には、サムネイルの署名付きURL（有効期限60秒）を入れる。発行に失敗した場合は省略する
+
+**レスポンス（200）:**
+```json
+[
+  {
+    "id": "xxxx-xxxx-xxxx-xxxx",
+    "name": "山崎12年",
+    "rating": 8.5,
+    "memo": "香りが華やかで...",
+    "thumbnailUrl": "https://<project>.supabase.co/storage/v1/object/sign/liquor-notes-thumbnail/...",
+    "drunkAt": "2026/02/10"
+  }
+]
+```
+
+#### GET /api/drinks/:id
+記録を1件取得（編集画面で使用）
+
+**処理内容:**
+- `thumbnailUrl` には、サムネイルではなく元画像の署名付きURL（有効期限60秒）を入れる。発行に失敗した場合は省略する
+
+**レスポンス（200）:** Drink
+
+**エラー:**
+- `404`: 指定した id の記録が存在しない（または他ユーザーの記録）
+
 #### POST /api/drinks
 記録を作成（画像以外）
+
+画像は、作成後に `POST /api/drinks/:id/image` で登録する。
 
 **リクエスト（application/json）:**
 
 | フィールド | 型 | 必須 | 説明 |
 |-----------|-----|------|------|
 | name | string | Yes | お酒の名前 |
-| rating | decimal | Yes | 評価（1.0〜10.0） |
+| rating | number | Yes | 評価（1.0〜10.0） |
 | memo | string | No | 感想メモ |
-| drunk_at | date | Yes | 飲んだ日付 |
+| drunk_at | string | Yes | 飲んだ日付（`YYYY-MM-DD`） |
 
 **レスポンス（201）:**
 ```json
@@ -384,9 +392,9 @@ stateDiagram-v2
 ```
 
 **エラー:**
-- `400`: ファイルサイズ超過（10MB超）、または対応外の拡張子
-- `404`: 指定した id のレビューが存在しない（または他ユーザーのレビュー）
-- `500`: ストレージアップロード失敗
+- `400`: 画像がない、ファイルサイズ超過（10MB超）、または対応外の拡張子
+- `404`: 指定した id の記録が存在しない（または他ユーザーの記録）
+- `500`: サムネイルの生成、ストレージへのアップロード、または記録の更新に失敗
 
 #### GET /api/drinks/:id/originalImage
 記録の元画像（サムネイルではなくアップロードした画像そのもの）の署名付きURLを取得
@@ -403,34 +411,28 @@ stateDiagram-v2
 ```
 
 **エラー:**
-- `401`: 未ログイン
 - `404`: 記録が存在しない、他ユーザーの記録、アーカイブ済み、または画像が登録されていない
 - `500`: 署名付きURLの発行に失敗
 
 #### PUT /api/drinks/:id
-記録を更新
+記録を更新（画像以外）
 
-**リクエスト（multipart/form-data）:**
+画像を変更する場合は、更新後に `POST /api/drinks/:id/image` を呼び出す。
 
-| フィールド | 型 | 必須 | 説明 |
-|-----------|-----|------|------|
-| name | string | Yes | お酒の名前 |
-| rating | decimal | Yes | 評価（1.0〜10.0） |
-| memo | string | No | 感想メモ |
-| image | file | No | 新しい画像（省略時は既存画像を維持） |
-| drunk_at | date | Yes | 飲んだ日付 |
+**リクエスト（application/json）:** `POST /api/drinks` と同じ形式。`memo` を省略すると、登録済みの感想メモは消える
 
-**レスポンス（200）:** POST /api/drinks と同じ形式
+**レスポンス（200）:** 更新後の Drink。`thumbnailUrl` には、URL ではなく `drinks.image_path` の値がそのまま入る（画面では使用していない）
 
 **エラー:**
-- `401`: 未ログイン
-- `404`: 指定した id のレビューが存在しない（または他ユーザーのレビュー）
+- `404`: 指定した id の記録が存在しない（または他ユーザーの記録）
 
 #### DELETE /api/drinks/:id
 記録を削除
 
+**処理内容:**
+- 行は削除せず、`drinks.archived` を true に更新する。画像も Supabase Storage に残す
+
 **レスポンス（204）:** No Content
 
 **エラー:**
-- `401`: 未ログイン
-- `404`: 指定した id のレビューが存在しない（または他ユーザーのレビュー）
+- `404`: 指定した id の記録が存在しない（または他ユーザーの記録）

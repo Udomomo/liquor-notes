@@ -49,7 +49,8 @@
 | 定数 | UPPER_SNAKE_CASE | `MAX_IMAGE_SIZE` |
 | CSSクラス名 | camelCase | `styles.cardContainer` |
 | DB カラム名 | snake_case | `drunk_at`, `image_path` |
-| API パラメータ | snake_case | `rating_min`, `per_page` |
+| API リクエストの項目 | snake_case | `drunk_at` |
+| API レスポンスの項目 | camelCase | `drunkAt`, `thumbnailUrl` |
 
 ## 3. スタイリング規約
 
