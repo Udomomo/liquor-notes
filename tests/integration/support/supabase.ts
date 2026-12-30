@@ -86,10 +86,29 @@ const recordRequest = async (request: Request): Promise<SupabaseRequest> => {
 const toSignedPath = (bucket: string, path: string, expiresIn: number) =>
   `/object/sign/${bucket}/${path}?expiresIn=${expiresIn}`;
 
+export const EMAIL = 'test@example.com';
+export const PASSWORD = 'password123';
+
 export const supabaseHandlers = [
+  http.post<never, { email: string; password: string }>(
+    `${SUPABASE_URL}/auth/v1/token`,
+    async ({ request }) => {
+      const { email, password } = await request.json();
+      return email === EMAIL && password === PASSWORD
+        ? HttpResponse.json(session)
+        : HttpResponse.json(
+            { code: 400, error_code: 'invalid_credentials', msg: 'Invalid login credentials' },
+            { status: 400 },
+          );
+    },
+  ),
+
+  http.post(`${SUPABASE_URL}/auth/v1/logout`, ({ request }) =>
+    isAuthorized(request) ? new HttpResponse(null, { status: 204 }) : unauthorized()),
+
   http.get(`${SUPABASE_URL}/auth/v1/user`, ({ request }) =>
     isAuthorized(request)
-      ? HttpResponse.json({ id: USER_ID, aud: 'authenticated', email: 'test@example.com' })
+      ? HttpResponse.json({ id: USER_ID, aud: 'authenticated', email: EMAIL })
       : unauthorized()),
 
   // ログイン中のユーザーとして接続していなければ拒否する（実環境では RLS で拒否される）

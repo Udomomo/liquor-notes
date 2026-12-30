@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import Header from '@/components/Header/Header';
 import Toast from '@/components/Toast/Toast';
 import { supabaseBrowser } from '@/lib/supabase-browser';
-import styles from './page.module.css';
+import styles from '@/routes/login.module.css';
 
 export default function LoginPage() {
   const router = useRouter();

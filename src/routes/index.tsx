@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
+import TanStackHeader from '@/components/Header/TanStackHeader';
 
-// 仮の空画面。一覧画面を _auth/index.tsx に作るときに削除する（#30）
+// ログアウトだけができる仮の画面。一覧画面を _auth/index.tsx に作るときに削除する（#30）
 export const Route = createFileRoute('/')({
-  component: () => null,
+  component: () => <TanStackHeader variant="site" />,
 });
