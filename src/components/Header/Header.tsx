@@ -1,22 +1,19 @@
-'use client';
-
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { Link, useNavigate, type LinkProps } from '@tanstack/react-router';
 import { supabaseBrowser } from '@/lib/supabase-browser';
 import styles from './Header.module.css';
 
 type HeaderProps =
   | { variant: 'site' }
   | { variant: 'auth' }
-  | { variant: 'page'; title: string; backHref: string };
+  | { variant: 'page'; title: string; backHref: LinkProps['to'] };
 
-export default function Header(props: HeaderProps) {
-  const router = useRouter();
+const Header = (props: HeaderProps) => {
+  const navigate = useNavigate();
 
-  async function handleLogout() {
+  const handleLogout = async () => {
     await supabaseBrowser.auth.signOut();
-    router.push('/login');
-  }
+    await navigate({ to: '/login' });
+  };
 
   return (
     <header className={styles.header}>
@@ -30,7 +27,7 @@ export default function Header(props: HeaderProps) {
           <h1 className={styles.logo}>liquor-notes</h1>
         ) : (
           <>
-            <Link href={props.backHref} className={styles.btnBack}>
+            <Link to={props.backHref} className={styles.btnBack}>
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 width="16"
@@ -54,4 +51,6 @@ export default function Header(props: HeaderProps) {
       </div>
     </header>
   );
-}
+};
+
+export default Header;

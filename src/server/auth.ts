@@ -1,6 +1,6 @@
 import type { SupabaseClient, User } from '@supabase/supabase-js';
 import { createMiddleware } from 'hono/factory';
-import { createSupabaseServerClient } from '@/server/supabase';
+import { createSupabaseServerClient } from './supabase.ts';
 
 export type AuthEnv = {
   Variables: {

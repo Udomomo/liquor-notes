@@ -4,9 +4,8 @@ build/
 out/
 
 node_modules/
-.next/
 dist/
-next-env.d.ts
+.vercel/
 .pnpm-store/
 tsconfig.tsbuildinfo
 

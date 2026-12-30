@@ -1,4 +1,4 @@
-import type { Drink } from '@/types';
+import type { Drink } from '../types/index.ts';
 
 // drinks テーブルから取得する列
 export type DrinkRow = {

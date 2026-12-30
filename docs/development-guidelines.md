@@ -14,6 +14,9 @@
 - 相対パスではなくパスエイリアス（`@/`）を使用する
   - `import { Drink } from "@/types"`
   - `import { supabase } from "@/lib/supabase/client"`
+- 例外として、Vercel Functions で動く `api/` と `src/server/` では、拡張子つきの相対パスを使用する
+  - `import { drinks } from "./drinks.ts"`
+  - Vercel Functions は `@/` や拡張子の省略を解決せず、ビルドが通っても実行時に失敗するため。`pnpm check:api` で確認できる
 
 ### 関数
 - React コンポーネントはアロー関数で定義する
@@ -51,7 +54,7 @@
 
 ### CSS Modules
 - コンポーネント固有のスタイルは CSS Modules を使用する
-- グローバルスタイルは `src/app/globals.css` に記載する
+- グローバルスタイルは `src/globals.css` に記載する
 - クラス名は camelCase で記述する
 
 ### レスポンシブデザイン
@@ -86,7 +89,7 @@
 
 `scripts/dev-up.sh` は、ローカルの Supabase の起動、`.env.local` の生成、`pnpm install` を行う。`.env.local` がローカル以外の Supabase を指している場合は、上書きせずに停止する。
 
-`middleware.ts` は現在 `pnpm dev` では動作せず、本番ビルドでのみ動作する。未ログイン時のリダイレクトを確認するときは、`pnpm build` のあとに `pnpm start` で起動する。
+`pnpm dev` は Vite の開発サーバーで、画面と `/api` 以下の API の両方を 3000 番ポートで動かす。
 
 ### データの初期化
 マイグレーションやシードを変更したとき、またはデータを初期状態に戻したいときは、次を実行する。

@@ -1,5 +1,3 @@
-'use client';
-
 import { useEffect, useRef, useState } from 'react';
 import styles from './ImageOverlay.module.css';
 
@@ -48,7 +46,6 @@ export default function ImageOverlay({ drinkId, alt, onClose, onError }: ImageOv
       </button>
       {!imgLoaded && <div className={styles.spinner} role="status" aria-label="読み込み中" />}
       {imageUrl && (
-        // eslint-disable-next-line @next/next/no-img-element
         <img
           src={imageUrl}
           alt={alt}

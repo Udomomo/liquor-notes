@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
-import { requireAuth } from '@/server/auth';
-import { uploadImage } from '@/server/upload-image';
-import { toDrink, type DrinkRow } from '@/server/toDrink';
+import { requireAuth } from './auth.ts';
+import { uploadImage } from './upload-image.ts';
+import { toDrink, type DrinkRow } from './toDrink.ts';
 
 // image_path はサムネイルのファイル名（<uuid>.<ext>.webp）なので、末尾の .webp を除くと元画像のファイル名になる
 const toOriginalFileName = (imagePath: string) =>

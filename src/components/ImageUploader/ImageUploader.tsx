@@ -1,5 +1,3 @@
-'use client';
-
 import { useState, useRef } from 'react';
 import styles from './ImageUploader.module.css';
 
@@ -30,7 +28,6 @@ export default function ImageUploader({ onChange, initialUrl }: ImageUploaderPro
       <label className={styles.area} htmlFor="image-input">
         {displayUrl ? (
           <div className={styles.preview}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={displayUrl} alt="選択した画像" className={styles.previewImg} />
           </div>
         ) : (
