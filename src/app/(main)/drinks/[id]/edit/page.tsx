@@ -7,7 +7,7 @@ import ImageUploader from '@/components/ImageUploader/ImageUploader';
 import RatingInput from '@/components/RatingInput/RatingInput';
 import Toast from '@/components/Toast/Toast';
 import ConfirmDialog from '@/components/ConfirmDialog/ConfirmDialog';
-import styles from './page.module.css';
+import styles from '@/routes/_auth/drinks/$id.edit.module.css';
 
 type Props = { params: Promise<{ id: string }> };
 
