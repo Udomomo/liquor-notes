@@ -9,7 +9,8 @@ graph TB
     end
 
     subgraph Vercel
-        NextApp[Next.js App<br/>フロントエンド + Route Handlers]
+        SPA[静的ファイル<br/>Vite + React + TanStack Router]
+        API[Vercel Functions<br/>Hono]
     end
 
     subgraph Supabase
@@ -18,13 +19,17 @@ graph TB
         Storage[(Supabase Storage<br/>画像ファイル)]
     end
 
-    Browser --> NextApp
-    NextApp --> Auth
-    NextApp --> DB
-    NextApp --> Storage
+    Browser -->|/api 以外| SPA
+    Browser -->|/api/*| API
+    Browser -->|ログイン・ログアウト| Auth
+    Browser -->|署名付きURLで画像を取得| Storage
+    API -->|ログイン確認| Auth
+    API --> DB
+    API --> Storage
 ```
 
-- **Next.js App**: Vercel上でホスティング。フロントエンドとRoute Handlers（API）を提供
+- **静的ファイル**: Vite でビルドした React の SPA。Vercel から配信し、画面の切り替えは TanStack Router で行う
+- **Vercel Functions**: Hono で実装した API（`/api/*`）を提供
 - **Supabase Auth**: メール+パスワード認証、セッション管理
 - **PostgreSQL**: Supabase上のデータベース。ユーザー情報・お酒の記録データを永続化
 - **Supabase Storage**: アップロードされた画像ファイル（元画像・サムネイル）を保存
