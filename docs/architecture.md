@@ -121,11 +121,11 @@ graph TB
 ### 環境変数
 | 変数名 | 説明 |
 |--------|------|
-| NEXT_PUBLIC_SUPABASE_URL | Supabase プロジェクトURL |
-| NEXT_PUBLIC_SUPABASE_ANON_KEY | Supabase 匿名キー |
+| VITE_SUPABASE_URL | Supabase プロジェクトURL |
+| VITE_SUPABASE_ANON_KEY | Supabase 匿名キー |
 
 - 画面側は `import.meta.env`、API 側は `process.env` から読み取る
-- `NEXT_PUBLIC_` は Next.js を使っていたときの名前を引き継いだもの。Vite が画面側に公開するのは `VITE_` で始まる変数だけなので、`vite.config.mts` の `envPrefix` に `NEXT_PUBLIC_` を加えている
+- Vite が画面側に公開するのは `VITE_` で始まる変数だけなので、変数名を `VITE_` で始める。API 側も同じ変数を使う
 
 ## 5. パフォーマンス要件
 
