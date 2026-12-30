@@ -56,6 +56,23 @@ test('既存の値が表示され、更新すると一覧画面に移動する',
   });
 });
 
+test.each([
+  ['空', ''],
+  ['空白だけ', ' 　'],
+])('お酒の名前を%sにすると、エラーを表示して保存しない', async (_, name) => {
+  const user = userEvent.setup();
+  const router = renderRouter(EDIT_PATH);
+
+  const nameInput = await findNameInput();
+  await user.clear(nameInput);
+  if (name) await user.type(nameInput, name);
+  await user.click(screen.getByRole('button', { name: '保存する' }));
+
+  expect((await screen.findByRole('alert')).textContent).toBe('お酒の名前を入力してください');
+  expect(router.state.location.pathname).toBe(EDIT_PATH);
+  expect(getSupabaseRequests('PATCH')).toHaveLength(0);
+});
+
 test('確認ダイアログでキャンセルすると削除されず、削除を選ぶと一覧画面に移動する', async () => {
   const user = userEvent.setup();
   const router = renderRouter(EDIT_PATH);
