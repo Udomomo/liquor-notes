@@ -9,7 +9,7 @@ import RatingFilter from '@/components/RatingFilter/RatingFilter';
 import Toast from '@/components/Toast/Toast';
 import ImageOverlay from '@/components/ImageOverlay/ImageOverlay';
 import type { Drink } from '@/types';
-import styles from './page.module.css';
+import styles from '@/routes/_auth/index.module.css';
 
 export default function DrinkListPage() {
   const [drinks, setDrinks] = useState<Drink[]>([]);
