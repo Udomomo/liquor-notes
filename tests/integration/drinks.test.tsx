@@ -138,6 +138,22 @@ test('存在しないレビューの更新と削除は 404 になる', async () 
   expect(deleted.status).toBe(404);
 });
 
+test.each([
+  ['空', { name: '' }],
+  ['空白だけ', { name: ' 　' }],
+  ['未指定', {}],
+])('お酒の名前が%sの作成と更新は 400 になる', async (_, nameField) => {
+  const headers = { 'Content-Type': 'application/json' };
+  const body = JSON.stringify({ ...nameField, rating: 9, drunk_at: '2026-03-01' });
+  const created = await fetch('/api/drinks', { method: 'POST', headers, body });
+  const updated = await fetch(`/api/drinks/${yamazaki.id}`, { method: 'PUT', headers, body });
+
+  expect(created.status).toBe(400);
+  expect(updated.status).toBe(400);
+  expect(getSupabaseRequests('POST')).toHaveLength(0);
+  expect(getSupabaseRequests('PATCH')).toHaveLength(0);
+});
+
 test('一覧画面でサムネイルをクリックすると、元画像が表示される', async () => {
   const user = userEvent.setup();
   const router = renderRouter('/');

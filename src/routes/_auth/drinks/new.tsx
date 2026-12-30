@@ -26,6 +26,12 @@ const DrinkNewPage = () => {
     e.preventDefault();
     const form = e.currentTarget;
     const data = new FormData(form);
+    const name = data.get('name') as string;
+
+    if (name.trim() === '') {
+      setErrorMessage('お酒の名前を入力してください');
+      return;
+    }
 
     setSubmitting(true);
     setErrorMessage(null);
@@ -35,7 +41,7 @@ const DrinkNewPage = () => {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          name: data.get('name') as string,
+          name,
           rating,
           memo: (data.get('memo') as string) || undefined,
           drunk_at: data.get('drunk_at') as string,

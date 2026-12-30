@@ -45,6 +45,11 @@ const DrinkEditPage = () => {
   const handleSubmit = async (e: React.SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
 
+    if (name.trim() === '') {
+      setErrorMessage('お酒の名前を入力してください');
+      return;
+    }
+
     setSubmitting(true);
     setErrorMessage(null);
 

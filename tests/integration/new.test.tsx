@@ -105,6 +105,33 @@ test('画像のアップロードに失敗すると、一覧画面でエラー�
   expect(getUploadedFiles()).toHaveLength(0);
 });
 
+test.each([
+  ['空', ''],
+  ['空白だけ', ' 　'],
+])('お酒の名前が%sだと、エラーを表示して保存しない', async (_, name) => {
+  const user = userEvent.setup();
+  const router = renderRouter('/drinks/new');
+
+  const nameInput = await findNameInput();
+  if (name) await user.type(nameInput, name);
+  await user.type(screen.getByRole('textbox', { name: '感想メモ' }), 'まろやか');
+  await save(user);
+
+  expect((await screen.findByRole('alert')).textContent).toBe('お酒の名前を入力してください');
+  expect(router.state.location.pathname).toBe('/drinks/new');
+  expect(screen.getByRole<HTMLTextAreaElement>('textbox', { name: '感想メモ' }).value)
+    .toBe('まろやか');
+  expect(getSupabaseRequests('POST')).toHaveLength(0);
+
+  // 名前を入力すれば、そのまま保存できる
+  await user.clear(nameInput);
+  await user.type(nameInput, '響');
+  await save(user);
+
+  expect(await findListPage()).toBeTruthy();
+  expect(getSupabaseRequests('POST')).toHaveLength(1);
+});
+
 test('レビューの作成に失敗すると、エラーを表示して入力内容を残す', async () => {
   const user = userEvent.setup();
   const router = renderRouter('/drinks/new');

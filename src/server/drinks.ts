@@ -7,6 +7,9 @@ import { toDrink, type DrinkRow } from './toDrink.ts';
 const toOriginalFileName = (imagePath: string) =>
   imagePath.endsWith('.webp') ? imagePath.slice(0, -'.webp'.length) : imagePath;
 
+// 空白だけの名前も空とみなす。リクエストの値なので、文字列でない場合も考慮する
+const isBlankName = (name: unknown) => typeof name !== 'string' || name.trim() === '';
+
 // /api/drinks 以下の API
 export const drinks = new Hono()
   .get('/', requireAuth, async (c) => {
@@ -59,6 +62,10 @@ export const drinks = new Hono()
       drunk_at: string;
     }>();
 
+    if (isBlankName(body.name)) {
+      return c.json({ error: 'Name is required' }, 400);
+    }
+
     const { data, error } = await supabase
       .from('drinks')
       .insert({
@@ -110,6 +117,10 @@ export const drinks = new Hono()
       memo?: string;
       drunk_at: string;
     }>();
+
+    if (isBlankName(body.name)) {
+      return c.json({ error: 'Name is required' }, 400);
+    }
 
     const { data, error } = await supabase
       .from('drinks')
